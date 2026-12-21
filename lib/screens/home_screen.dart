@@ -4,6 +4,7 @@ import 'login_screen.dart';
 import '../services/supabase_service.dart';
 import 'materials_screen.dart';
 import 'sales_screen.dart';
+import 'kassa_screen.dart';
 
 
 class HomeScreen extends StatefulWidget {
@@ -123,7 +124,27 @@ SizedBox(
           },
     child: const Text('Sotuv va Qarz'),
   ),
+),const SizedBox(height: 12),
+SizedBox(
+  width: double.infinity,
+  child: ElevatedButton(
+    onPressed: _activeBranchId == null
+        ? null
+        : () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => KassaScreen(
+                  branchId: _activeBranchId!.toString(),
+                  role: _role,
+                ),
+              ),
+            );
+          },
+    child: const Text('Kassa'),
+  ),
 ),
+
 
 
                 ],
