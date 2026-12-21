@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseService {
@@ -31,7 +30,8 @@ class SupabaseService {
       query = query.eq('branch_id', parsedId ?? branchId);
     }
     final res = await query.order(orderBy, ascending: false);
-    return List>.from(res as List);
+    final rows = res as List;
+    return rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   Future<void> insertRow(String table, Map<String, dynamic> payload) async {
