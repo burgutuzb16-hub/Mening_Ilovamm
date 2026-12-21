@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseService {
@@ -9,25 +10,28 @@ class SupabaseService {
   Future<String> getUserRole() async {
     final user = _client.auth.currentUser;
     if (user == null) return 'worker';
+
     final data = await _client
         .from('workers')
         .select('role')
         .eq('user_id', user.id)
         .maybeSingle();
+
     return (data?['role'] as String?) ?? 'worker';
   }
 
   Future<List>> fetchList(
     String table, {
     String? branchId,
-    String orderBy = 'created_at',
+    String orderBy = 'id',
   }) async {
-    var query = _client.from(table).select();
+    dynamic query = _client.from(table).select();
     if (branchId != null && branchId.isNotEmpty) {
-      query = query.eq('branch_id', branchId);
+      final parsedId = int.tryParse(branchId);
+      query = query.eq('branch_id', parsedId ?? branchId);
     }
     final res = await query.order(orderBy, ascending: false);
-    return List>.from(res);
+    return List>.from(res as List);
   }
 
   Future<void> insertRow(String table, Map<String, dynamic> payload) async {
@@ -36,7 +40,7 @@ class SupabaseService {
 
   Future<void> updateRow(
     String table,
-    String id,
+    dynamic id,
     Map<String, dynamic> payload,
   ) async {
     await _client.from(table).update(payload).eq('id', id);
