@@ -5,6 +5,7 @@ import '../services/supabase_service.dart';
 import 'materials_screen.dart';
 import 'sales_screen.dart';
 import 'kassa_screen.dart';
+import 'reports_screen.dart';
 
 
 class HomeScreen extends StatefulWidget {
@@ -143,7 +144,27 @@ SizedBox(
           },
     child: const Text('Kassa'),
   ),
+),const SizedBox(height: 12),
+SizedBox(
+  width: double.infinity,
+  child: ElevatedButton(
+    onPressed: _activeBranchId == null
+        ? null
+        : () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ReportsScreen(
+                  branchId: _activeBranchId!.toString(),
+                  role: _role,
+                ),
+              ),
+            );
+          },
+    child: const Text('Hisobotlar'),
+  ),
 ),
+
 
 
 
