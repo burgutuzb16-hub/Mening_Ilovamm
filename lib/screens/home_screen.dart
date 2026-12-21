@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'login_screen.dart';
 import '../services/supabase_service.dart';
 import 'materials_screen.dart';
+import 'sales_screen.dart';
 
 
 class HomeScreen extends StatefulWidget {
