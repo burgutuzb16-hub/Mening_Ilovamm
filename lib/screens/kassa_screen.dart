@@ -19,7 +19,7 @@ class _KassaScreenState extends State<KassaScreen> {
   final _noteCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
   String _type = 'in';
-  List> _rows = [];
+  List _rows = [];
   bool _loading = true;
 
   @override
@@ -71,7 +71,7 @@ class _KassaScreenState extends State<KassaScreen> {
     final canEdit = widget.role == 'admin' || widget.role == 'manager';
     double balance = 0;
     for (final r in _rows) {
-      final amt = (r['amount'] as num?)?.toDouble() ?? 0;
+      final amt = double.tryParse('${r['amount'] ?? 0}') ?? 0;
       if (r['type'] == 'out' || r['type'] == 'salary') {
         balance -= amt;
       } else {
