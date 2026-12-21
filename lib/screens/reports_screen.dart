@@ -34,28 +34,32 @@ class _ReportsScreenState extends State<ReportsScreen> {
     setState(() => _loading = true);
     try {
       final svc = SupabaseService.instance;
-      final materials = await svc.fetchList('materials', branchId: widget.branchId, orderBy: 'id');
-      final sales = await svc.fetchList('customer_sales', branchId: widget.branchId, orderBy: 'id');
-      final kassa = await svc.fetchList('kassa', branchId: widget.branchId, orderBy: 'id');
+      final materials = await svc.fetchList('materials', branchId: widget.branchId);
+      final sales = await svc.fetchList('customer_sales', branchId: widget.branchId);
+      final kassa = await svc.fetchList('kassa', branchId: widget.branchId);
 
       double mQty = 0;
       for (final r in materials) {
-        mQty += (r['quantity'] as num?)?.toDouble() ?? 0;
+        mQty += svc.readNum(r, ['quantity', 'stock_qty', 'stock', 'balance', 'qty', 'amount']);
       }
 
       double sTotal = 0;
       double sPaid = 0;
       double sDebt = 0;
       for (final r in sales) {
-        sTotal += (r['total_amount'] as num?)?.toDouble() ?? 0;
-        sPaid += (r['paid_amount'] as num?)?.toDouble() ?? 0;
-        sDebt += (r['debt_amount'] as num?)?.toDouble() ?? 0;
+        final t = svc.readNum(r, ['total_amount', 'total', 'amount']);
+        final p = svc.readNum(r, ['paid_amount', 'paid']);
+        final dDirect = svc.readNum(r, ['debt_amount', 'debt']);
+        final d = dDirect > 0 ? dDirect : ((t - p) > 0 ? (t - p) : 0);
+        sTotal += t;
+        sPaid += p;
+        sDebt += d;
       }
 
       double kIn = 0;
       double kOut = 0;
       for (final r in kassa) {
-        final amt = (r['amount'] as num?)?.toDouble() ?? 0;
+        final amt = svc.readNum(r, ['amount', 'sum', 'total']);
         final type = '${r['type'] ?? ''}';
         if (type == 'out' || type == 'salary') {
           kOut += amt;
@@ -81,6 +85,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _tile(String title, String value) {
     return Card(
+      color: const Color(0xFF121A2F),
       child: ListTile(
         title: Text(title),
         trailing: Text(
@@ -95,7 +100,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget build(BuildContext context) {
     final balance = _kassaIn - _kassaOut;
     return Scaffold(
+      backgroundColor: const Color(0xFF0B1020),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF121A2F),
         title: const Text('Hisobotlar'),
         actions: [
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
