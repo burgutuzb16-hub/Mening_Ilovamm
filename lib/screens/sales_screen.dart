@@ -35,12 +35,22 @@ class _SalesScreenState extends State<SalesScreen> {
       final rows = await SupabaseService.instance.fetchList(
         'customer_sales',
         branchId: widget.branchId,
-        orderBy: 'id',
       );
       if (mounted) setState(() => _sales = rows);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  double _totalOf(Map r) =>
+      SupabaseService.instance.readNum(r, ['total_amount', 'total', 'amount']);
+  double _paidOf(Map r) =>
+      SupabaseService.instance.readNum(r, ['paid_amount', 'paid']);
+  double _debtOf(Map r) {
+    final direct = SupabaseService.instance.readNum(r, ['debt_amount', 'debt']);
+    if (direct > 0) return direct;
+    final diff = _totalOf(r) - _paidOf(r);
+    return diff > 0 ? diff : 0;
   }
 
   Future<void> _addSale() async {
@@ -79,87 +89,113 @@ class _SalesScreenState extends State<SalesScreen> {
   @override
   Widget build(BuildContext context) {
     final canEdit = widget.role == 'admin' || widget.role == 'manager';
-    final totalDebt = _sales.fold<double>(
-      0,
-      (sum, row) => sum + (double.tryParse('${row['debt_amount'] ?? 0}') ?? 0),
-    );
+    final totalSales = _sales.fold<double>(0, (s, r) => s + _totalOf(r));
+    final totalDebt = _sales.fold<double>(0, (s, r) => s + _debtOf(r));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sotuv va Qarz')),
+      backgroundColor: const Color(0xFF0B1020),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF121A2F),
+        title: const Text('Sotuv va Qarz'),
+        actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
+      ),
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
+          Padding(
             padding: const EdgeInsets.all(12),
-            color: Colors.black12,
-            child: Text('Jami qarz: ${totalDebt.toStringAsFixed(0)}'),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _kpi('Sotuv', totalSales.toStringAsFixed(0), Colors.lightBlueAccent),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _kpi('Qarz', totalDebt.toStringAsFixed(0), Colors.amberAccent),
+                ),
+              ],
+            ),
           ),
           if (canEdit)
             Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  Row(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Card(
+                color: const Color(0xFF121A2F),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _customerCtrl,
-                          decoration: const InputDecoration(labelText: 'Mijoz'),
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _customerCtrl,
+                              decoration: const InputDecoration(labelText: 'Mijoz'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _productCtrl,
+                              decoration: const InputDecoration(labelText: 'Mahsulot'),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _productCtrl,
-                          decoration: const InputDecoration(labelText: 'Mahsulot'),
-                        ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _totalCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(labelText: 'Summa'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _paidCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(labelText: 'To‘landi'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(onPressed: _addSale, child: const Text('Saqlash')),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _totalCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Summa'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _paidCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'To‘landi'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: _addSale,
-                        child: const Text('Saqlash'),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
+          const SizedBox(height: 8),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       itemCount: _sales.length,
                       itemBuilder: (context, i) {
                         final r = _sales[i];
-                        final debt = double.tryParse('${r['debt_amount'] ?? 0}') ?? 0;
-                        return ListTile(
-                          title: Text('${r['customer_name'] ?? ''}'),
-                          subtitle: Text(
-                            '${r['product_name'] ?? ''} • Jami: ${r['total_amount'] ?? 0}',
+                        final debt = _debtOf(r);
+                        return Card(
+                          color: const Color(0xFF121A2F),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            title: Text('${r['customer_name'] ?? r['customer'] ?? ''}'),
+                            subtitle: Text(
+                              '${r['product_name'] ?? ''} • Jami: ${_totalOf(r).toStringAsFixed(0)}',
+                            ),
+                            trailing: Text(
+                              'Qarz: ${debt.toStringAsFixed(0)}',
+                              style: TextStyle(
+                                color: debt > 0 ? Colors.amberAccent : Colors.greenAccent,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                          trailing: Text('Qarz: ${debt.toStringAsFixed(0)}'),
                         );
                       },
                     ),
@@ -169,4 +205,24 @@ class _SalesScreenState extends State<SalesScreen> {
       ),
     );
   }
+
+  Widget _kpi(String label, String val, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF121A2F),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          const SizedBox(height: 4),
+          Text(val, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
 }
+
