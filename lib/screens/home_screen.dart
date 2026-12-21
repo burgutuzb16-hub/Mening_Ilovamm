@@ -104,7 +104,27 @@ class _HomeScreenState extends State<HomeScreen> {
           },
     child: const Text('Ombor'),
   ),
+),const SizedBox(height: 12),
+SizedBox(
+  width: double.infinity,
+  child: ElevatedButton(
+    onPressed: _activeBranchId == null
+        ? null
+        : () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => SalesScreen(
+                  branchId: _activeBranchId!.toString(),
+                  role: _role,
+                ),
+              ),
+            );
+          },
+    child: const Text('Sotuv va Qarz'),
+  ),
 ),
+
 
                 ],
               ),
