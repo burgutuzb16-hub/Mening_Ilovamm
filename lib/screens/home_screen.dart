@@ -56,8 +56,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
+    return Scaffold(backgroundColor: const Color(0xFF0B1020), 
+      appBar: AppBar(backgroundColor: const Color(0xFF121A2F), 
         title: const Text('BIZNES NAZORAT'),
         actions: [
           IconButton(onPressed: _logout, icon: const Icon(Icons.logout)),
