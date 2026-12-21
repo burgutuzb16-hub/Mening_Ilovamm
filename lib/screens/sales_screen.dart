@@ -20,7 +20,7 @@ class _SalesScreenState extends State<SalesScreen> {
   final _productCtrl = TextEditingController();
   final _totalCtrl = TextEditingController();
   final _paidCtrl = TextEditingController();
-  List> _sales = [];
+  List _sales = [];
   bool _loading = true;
 
   @override
@@ -81,7 +81,7 @@ class _SalesScreenState extends State<SalesScreen> {
     final canEdit = widget.role == 'admin' || widget.role == 'manager';
     final totalDebt = _sales.fold<double>(
       0,
-      (sum, row) => sum + ((row['debt_amount'] as num?)?.toDouble() ?? 0),
+      (sum, row) => sum + (double.tryParse('${row['debt_amount'] ?? 0}') ?? 0),
     );
 
     return Scaffold(
@@ -153,7 +153,7 @@ class _SalesScreenState extends State<SalesScreen> {
                       itemCount: _sales.length,
                       itemBuilder: (context, i) {
                         final r = _sales[i];
-                        final debt = (r['debt_amount'] as num?)?.toDouble() ?? 0;
+                        final debt = double.tryParse('${r['debt_amount'] ?? 0}') ?? 0;
                         return ListTile(
                           title: Text('${r['customer_name'] ?? ''}'),
                           subtitle: Text(
