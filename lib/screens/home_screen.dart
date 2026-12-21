@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'login_screen.dart';
+import '../services/supabase_service.dart';
+import 'materials_screen.dart';
+
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -14,11 +17,20 @@ class _HomeScreenState extends State<HomeScreen> {
   List<dynamic> _branches = [];
   int? _activeBranchId;
   bool _loading = true;
+  String _role = 'worker';
+
 
   @override
   void initState() {
     super.initState();
     _loadBranches();
+    Future<void> _loadRole() async {
+  final role = await SupabaseService.instance.getUserRole();
+  if (mounted) {
+    setState(() => _role = role);
+  }
+}
+
   }
 
   Future<void> _loadBranches() async {
@@ -73,7 +85,26 @@ class _HomeScreenState extends State<HomeScreen> {
                     onChanged: (v) => setState(() => _activeBranchId = v),
                   ),
                   const SizedBox(height: 24),
-                  const Center(child: Text('Kirish muvaffaqiyatli!')),
+                  SizedBox(
+  width: double.infinity,
+  child: ElevatedButton(
+    onPressed: _activeBranchId == null
+        ? null
+        : () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => MaterialsScreen(
+                  branchId: _activeBranchId!.toString(),
+                  role: _role,
+                ),
+              ),
+            );
+          },
+    child: const Text('Ombor'),
+  ),
+),
+
                 ],
               ),
             ),
